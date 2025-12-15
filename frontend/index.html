@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Du lịch Việt Nam</title>
+    
+    <link rel="stylesheet" href="css/navbar.css">
+    <link rel="stylesheet" href="css/accomodation_card.css">
+    <link rel="stylesheet" href="css/routing.css">
+    <link rel="stylesheet" href="css/chatbot.css">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)),
+                        url('https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=1200') center/cover;
+            height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+        }
+
+        .hero h1 { font-size: 3.5rem; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .hero p { font-size: 1.5rem; margin-bottom: 30px; }
+
+        /* Features Section */
+        .features { padding: 60px 20px; max-width: 1200px; margin: 0 auto; }
+        .features h2 { text-align: center; font-size: 2.5rem; margin-bottom: 50px; color: #333; }
+        
+        /* Grid container */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="navbar-root"></div>
+
+    <div class="hero" id="home">
+        <div>
+            <h1 data-i18n="hero_title">
+                Nền tảng gợi ý nơi lưu trú thông minh.
+            </h1>
+            <p data-i18n="hero_desc">
+                Tìm khách sạn hoặc homestay phù hợp nhất với nhu cầu của bạn.
+            </p>
+        </div>
+    </div>
+    
+    <div class="features" id="suggestions">
+        <h2 data-i18n="section_top_title">Top homestay, khách sạn được gợi ý</h2>
+        
+        <div id="accommodation-list" class="feature-grid"></div>
+    </div>
+
+    <div id="routing-overlay" class="routing-overlay hidden">
+        <div class="routing-modal">     
+            <div id="view-step-1" class="view-container">
+                <div class="col-left-info">
+                    <div class="hotel-cover">
+                        <img id="info-img" src="" alt="Hotel Image">
+                        <div class="rating-badge">⭐ <span id="info-rating">...</span></div>
+                    </div>
+
+                    <div class="hotel-info-body">
+                        <h2 id="info-name" class="hotel-title">Tên khách sạn</h2>
+                        <div class="favorite-row">
+                            <span id="fav-toggle" class="fav-btn">♡</span>
+                        </div>
+
+                        <div class="hotel-address-row">
+                            <span class="icon">📍</span> 
+                            <span id="info-address">Địa chỉ...</span>
+                        </div>
+
+                        <div class="hotel-price-row">
+                            <span class="label" data-i18n="label_price">Giá mỗi đêm:</span>
+                            <span id="info-price" class="price">...</span>
+                        </div>
+
+                        <hr class="divider">
+                        <div class="hotel-amenities-section">
+                            <h4 data-i18n="label_amenities">💎 Tiện ích nổi bật</h4>
+                            <div id="info-amenities" class="amenities">
+                                </div>
+                        </div>
+
+                        <hr class="divider">
+
+                        <div class="hotel-desc-section">
+                            <h4 data-i18n="label_desc">📝 Giới thiệu</h4>
+                            <p id="info-desc">...</p>
+                        </div>
+                    </div>
+                </div>
+
+            <div class="col-right-selection">
+                <h3 data-i18n="modal_step1_title">🚙 Thiết lập lộ trình</h3>
+                
+                <div class="form-group">
+                    <label data-i18n="input_start_label">Điểm xuất phát:</label>
+                    <input type="text" data-i18n="val_my_location" value="Vị trí của bạn..." disabled class="input-readonly">
+                </div>
+
+                <div class="form-group">
+                    <label data-i18n="input_dest_label">Điểm đến:</label>
+                    <input type="text" id="target-dest" value="..." disabled class="input-readonly">
+                </div>
+
+                <div class="form-group">
+                    <label data-i18n="input_transport_label">Phương tiện di chuyển:</label>
+                    <div class="transport-options">
+                        <label class="radio-card">
+                            <input type="radio" name="transport" value="driving" checked>
+                            <span class="icon">🚗</span>
+                            <span data-i18n="trans_driving">Ô tô / Xe máy</span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio" name="transport" value="cycling">
+                            <span class="icon">🚲</span>
+                            <span data-i18n="trans_cycling">Xe đạp</span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio" name="transport" value="foot">
+                            <span class="icon">🚶</span>
+                            <span data-i18n="trans_walking">Đi bộ</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="btn-close-step1" class="btn-secondary" data-i18n="btn_close">Đóng</button>
+                    <button id="btn-find-route" class="btn-primary" data-i18n="btn_find_route">🗺️ Tìm đường đi</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-step-2" class="view-container hidden">
+            <div class="col-left-analysis">
+                <button id="btn-back-step1" class="btn-back">⬅ <span data-i18n="btn_back">Quay lại</span></button>
+                
+                <div class="analysis-box">
+                    <h4 data-i18n="analysis_title">📊 Kết quả phân tích</h4>
+                    <div class="stats-grid">
+                        <div class="stat">📏 <span id="res-distance">...</span></div>
+                        <div class="stat">⏱ <span id="res-duration">...</span></div>
+                    </div>
+                    <div class="complexity-box">
+                        <strong id="res-label">...</strong>
+                        <p id="res-summary">...</p>
+                        <ul id="res-details"></ul>
+                    </div>
+                    <div class="advice-box">
+                        💡 <span id="res-advice">...</span>
+                    </div>
+                </div>
+
+                <div class="steps-box">
+                    <h4 data-i18n="steps_title">📝 Hướng dẫn chi tiết</h4>
+                    <div id="steps-list" class="steps-scroll">
+                        </div>
+                </div>
+            </div>
+
+            <div class="col-right-map">
+                <div id="rt-map"></div>
+                <div class="map-controls-overlay">
+                    <select id="quick-transport-change">
+                        <option value="driving" data-i18n="trans_driving">🚗 Ô tô</option>
+                        <option value="cycling" data-i18n="trans_cycling">🚲 Xe đạp</option>
+                        <option value="foot" data-i18n="trans_walking">🚶 Đi bộ</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+    <script>
+    function logoutUser() {
+        localStorage.removeItem('loggedInUserEmail');
+        window.location.href = location.reload(); // Hoặc reload lại trang
+    }
+
+    function formatEmail(email) {
+        if (!email) return "Người dùng";
+        const parts = email.split('@');
+        return parts[0]; 
+    }
+
+    function updateNavbarForLoggedInUser() {
+        const userEmail = localStorage.getItem('loggedInUserEmail'); 
+        const navbarRoot = document.getElementById('navbar-root');
+        
+        // Đảm bảo navbar đã được load xong mới thao tác
+        if (navbarRoot.innerHTML.trim() !== "") {
+            const loginButtonContainer = navbarRoot.querySelector('.nav-right'); 
+
+            if (userEmail) {
+                const displayName = formatEmail(userEmail);
+                if (loginButtonContainer) {
+                    loginButtonContainer.innerHTML = `
+                        <div class="user-info-group">
+                            <span class="user-greeting">👋 Xin chào, <strong>${displayName}</strong></span>
+                            <button class="btn-logout" onclick="logoutUser()">
+                                <img src="../../images/logout.png" class="logout-icon" style="height: 16px;">
+                                <span>Đăng xuất</span>
+                            </button>
+                        </div>
+                    `;
+                }
+            } else {
+                // Nếu chưa đăng nhập, đảm bảo hiện nút Login
+                if (loginButtonContainer) {
+                    loginButtonContainer.innerHTML = `
+                        <a href="login.html" class="btn-login">
+                            <img src="/images/login.png" class="login-icon">
+                            <span>Đăng nhập</span>
+                        </a>
+                    `;
+                }
+            }
+        }
+    }
+
+    // 2. Logic chạy khi tải trang
+    document.addEventListener('DOMContentLoaded', () => {
+        // Load Navbar component
+        fetch('components/navbar.html')
+            .then(r => r.text())
+            .then(html => { 
+                document.getElementById('navbar-root').innerHTML = html; 
+                
+                // QUAN TRỌNG: Sau khi HTML của navbar hiện lên, mới gọi hàm cập nhật user
+                updateNavbarForLoggedInUser();
+            })
+            .catch(e => console.warn('Không thể load navbar component', e));
+    });
+    </script>
+
+    <script src="js/chatbot.js"></script>
+    <script src="js/static_trans.js"></script>
+    <script src="js/rec_accomodation.js"></script>
+    <script src="js/homepage.js"></script>
+    <script src="js/routing_homepage.js"></script>
+    <script src="js/display_results.js"></script>
+</body>
+</html>
